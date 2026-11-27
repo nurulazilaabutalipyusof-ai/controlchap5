@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 5: Stability &amp; Frequency Response</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  header {
+    background: #1a1f2e;
+    border-bottom: 2px solid #3b82f6;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header .badge {
+    background: #3b82f6;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  header h1 { font-size: 20px; font-weight: 700; color: #f1f5f9; }
+  header p  { font-size: 12px; color: #94a3b8; }
+
+  .nav-tabs {
+    display: flex;
+    background: #1a1f2e;
+    border-bottom: 1px solid #2d3748;
+    padding: 0 20px;
+    overflow-x: auto;
+    gap: 2px;
+  }
+  .nav-tab {
+    padding: 11px 18px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+    user-select: none;
+  }
+  .nav-tab:hover { color: #94a3b8; }
+  .nav-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+
+  .tab-content { display: none; padding: 22px; }
+  .tab-content.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+
+  .card {
+    background: #1a1f2e;
+    border: 1px solid #2d3748;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    background: #0d1117;
+  }
+
+  .slider-group { margin: 9px 0; }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 3px;
+  }
+  .slider-group label span { color: #60a5fa; font-weight: 700; font-size: 13px; min-width: 36px; text-align: right; }
+  input[type=range] {
+    width: 100%;
+    accent-color: #3b82f6;
+    cursor: pointer;
+  }
+
+  .info-box {
+    background: #0d1117;
+    border-left: 3px solid #3b82f6;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.9;
+  }
+  .info-box .formula {
+    font-family: "Courier New", monospace;
+    color: #fbbf24;
+    font-size: 12px;
+    display: block;
+    margin: 2px 0;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 10px;
+  }
+  .stable   { background: #064e3b; color: #34d399; }
+  .unstable { background: #450a0a; color: #f87171; }
+
+  .margin-display {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .margin-box {
+    background: #0d1117;
+    border: 1px solid #2d3748;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .margin-box .label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+  .margin-box .value { font-size: 22px; font-weight: 700; color: #60a5fa; margin-top: 4px; }
+  .margin-box .unit  { font-size: 11px; color: #64748b; }
+
+  .routh-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  .routh-table th, .routh-table td { border: 1px solid #2d3748; padding: 6px 10px; text-align: center; }
+  .routh-table th { background: #0d1117; color: #60a5fa; }
+  .routh-table .row-label { color: #fbbf24; font-weight: 700; }
+  .routh-table .neg { color: #f87171; }
+  .routh-table .pos { color: #34d399; }
+
+  .coeff-wrap { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .coeff-wrap .ci { display: flex; flex-direction: column; align-items: center; }
+  .coeff-wrap input {
+    width: 58px;
+    background: #0d1117;
+    border: 1px solid #2d3748;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .coeff-wrap input:focus { outline: none; border-color: #3b82f6; }
+  .coeff-wrap .cl { font-size: 10px; color: #64748b; margin-top: 3px; }
+
+  button.btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  button.btn:hover { background: #2563eb; }
+
+  .concept-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+  .concept-card {
+    background: #0d1117;
+    border: 1px solid #2d3748;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .concept-card h4 { color: #fbbf24; font-size: 13px; margin-bottom: 6px; }
+  .concept-card p  { font-size: 12px; color: #94a3b8; }
+
+  @media (max-width: 800px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .concept-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">CHAPTER 5</div>
+  <div>
+    <h1>Stability &amp; Frequency Response</h1>
+    <p>Interactive Learning Dashboard — Control Systems Engineering</p>
+  </div>
+</header>
+
+<div class="nav-tabs">
+  <div class="nav-tab active"  onclick="switchTab('bode',this)">📊 Bode Plot</div>
+  <div class="nav-tab"         onclick="switchTab('nyquist',this)">🔄 Nyquist Plot</div>
+  <div class="nav-tab"         onclick="switchTab('margins',this)">📐 Gain &amp; Phase Margin</div>
+  <div class="nav-tab"         onclick="switchTab('routh',this)">🧮 Routh-Hurwitz</div>
+  <div class="nav-tab"         onclick="switchTab('rootlocus',this)">🌿 Root Locus</div>
+  <div class="nav-tab"         onclick="switchTab('summary',this)">📚 Concept Summary</div>
+</div>
+
+<!-- ===== BODE PLOT ===== -->
+<div id="tab-bode" class="tab-content active">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🎛️ Parameters</h3>
+      <div class="slider-group">
+        <label>Gain K <span id="b-k-v">10</span></label>
+        <input type="range" id="b-k" min="0.1" max="100" step="0.1" value="10" oninput="drawBode()">
+      </div>
+      <div class="slider-group">
+        <label>Pole ω₁ (rad/s) <span id="b-p1-v">1</span></label>
+        <input type="range" id="b-p1" min="0.1" max="20" step="0.1" value="1" oninput="drawBode()">
+      </div>
+      <div class="slider-group">
+        <label>Pole ω₂ (rad/s) <span id="b-p2-v">10</span></label>
+        <input type="range" id="b-p2" min="1" max="100" step="1" value="10" oninput="drawBode()">
+      </div>
+      <div class="slider-group">
+        <label>Damping ζ <span id="b-z-v">0.50</span></label>
+        <input type="range" id="b-z" min="0.05" max="2" step="0.05" value="0.5" oninput="drawBode()">
+      </div>
+      <div class="info-box">
+        <strong>Transfer Function:</strong>
+        <span class="formula">G(s) = K / [(1+s/ω₁)(1+s/ω₂)]</span>
+        <strong>Magnitude:</strong>
+        <span class="formula">|G(jω)|_dB = 20 log₁₀|G(jω)|</span>
+        <strong>Phase:</strong>
+        <span class="formula">∠G(jω) = -tan⁻¹(ω/ω₁) - tan⁻¹(ω/ω₂)</span>
+        <br>
+        Each pole adds <strong>−20 dB/decade</strong> to slope<br>
+        Each pole adds <strong>−90°</strong> to phase
+      </div>
+    </div>
+    <div class="card">
+      <h3>📊 Bode Plot (Magnitude &amp; Phase)</h3>
+      <canvas id="cv-bode" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NYQUIST ===== -->
+<div id="tab-nyquist" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🎛️ Parameters</h3>
+      <div class="slider-group">
+        <label>Gain K <span id="n-k-v">1.0</span></label>
+        <input type="range" id="n-k" min="0.1" max="10" step="0.1" value="1" oninput="drawNyquist()">
+      </div>
+      <div class="slider-group">
+        <label>Pole p₁ <span id="n-p1-v">1.0</span></label>
+        <input type="range" id="n-p1" min="0.1" max="5" step="0.1" value="1" oninput="drawNyquist()">
+      </div>
+      <div class="slider-group">
+        <label>Pole p₂ <span id="n-p2-v">2.0</span></label>
+        <input type="range" id="n-p2" min="0.5" max="10" step="0.5" value="2" oninput="drawNyquist()">
+      </div>
+      <div class="slider-group">
+        <label>Pole p₃ <span id="n-p3-v">3.0</span></label>
+        <input type="range" id="n-p3" min="1" max="15" step="0.5" value="3" oninput="drawNyquist()">
+      </div>
+      <div class="info-box">
+        <strong>Nyquist Stability Criterion:</strong>
+        <span class="formula">Z = N + P</span>
+        Z = closed-loop RHP zeros (unstable poles)<br>
+        N = clockwise encirclements of (−1, 0)<br>
+        P = open-loop RHP poles<br><br>
+        <strong>Stable</strong> if Z = 0 → N = −P
+      </div>
+      <div id="n-status" class="status-badge stable">✓ SYSTEM STABLE</div>
+    </div>
+    <div class="card">
+      <h3>🔄 Nyquist Plot — G(jω) polar curve</h3>
+      <canvas id="cv-nyq" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GAIN & PHASE MARGIN ===== -->
+<div id="tab-margins" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🎛️ Parameters</h3>
+      <div class="slider-group">
+        <label>Gain K <span id="m-k-v">5</span></label>
+        <input type="range" id="m-k" min="0.1" max="80" step="0.1" value="5" oninput="drawMargins()">
+      </div>
+      <div class="slider-group">
+        <label>Pole ω₁ <span id="m-p1-v">1</span></label>
+        <input type="range" id="m-p1" min="0.1" max="10" step="0.1" value="1" oninput="drawMargins()">
+      </div>
+      <div class="slider-group">
+        <label>Pole ω₂ <span id="m-p2-v">3</span></label>
+        <input type="range" id="m-p2" min="1" max="20" step="0.5" value="3" oninput="drawMargins()">
+      </div>
+      <div class="slider-group">
+        <label>Pole ω₃ <span id="m-p3-v">8</span></label>
+        <input type="range" id="m-p3" min="2" max="50" step="1" value="8" oninput="drawMargins()">
+      </div>
+      <div class="margin-display">
+        <div class="margin-box">
+          <div class="label">Gain Margin</div>
+          <div class="value" id="gm-v">—</div>
+          <div class="unit">dB</div>
+        </div>
+        <div class="margin-box">
+          <div class="label">Phase Margin</div>
+          <div class="value" id="pm-v">—</div>
+          <div class="unit">degrees</div>
+        </div>
+      </div>
+      <div id="m-status" class="status-badge stable">✓ SYSTEM STABLE</div>
+      <div class="info-box" style="margin-top:12px">
+        <strong>Stability Criteria:</strong><br>
+        GM &gt; 0 dB → stable<br>
+        PM &gt; 0° → stable<br>
+        <span style="color:#fbbf24">Recommended: PM between 30°–60°</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📐 Bode Plot with Stability Margins</h3>
+      <canvas id="cv-mgn" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ROUTH-HURWITZ ===== -->
+<div id="tab-routh" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🧮 Characteristic Polynomial</h3>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:10px">
+        Enter coefficients of: a₀sⁿ + a₁sⁿ⁻¹ + … + aₙ = 0
+      </p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+        <label style="font-size:12px;color:#94a3b8">Degree (n):</label>
+        <input type="number" id="r-deg" min="1" max="6" value="3"
+          style="width:58px;background:#0d1117;border:1px solid #2d3748;color:#e2e8f0;border-radius:6px;padding:6px;font-size:13px;text-align:center"
+          oninput="buildCoeffs()">
+      </div>
+      <div class="coeff-wrap" id="coeff-row"></div>
+      <button class="btn" onclick="calcRouth()">Compute Routh Array</button>
+      <div class="info-box" style="margin-top:12px">
+        <strong>Example — s³ + 2s² + 3s + 4:</strong>
+        <span class="formula">Coefficients: [1, 2, 3, 4]</span>
+        <strong>Stability condition:</strong><br>
+        All coefficients must be positive AND all first-column elements must be positive.
+      </div>
+    </div>
+    <div class="card">
+      <h3>📋 Routh Array &amp; Result</h3>
+      <div id="routh-out">
+        <p style="color:#64748b;font-size:13px;text-align:center;padding:50px 0">
+          Click <strong>Compute Routh Array</strong> to see the result
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ROOT LOCUS ===== -->
+<div id="tab-rootlocus" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🎛️ Parameters</h3>
+      <div class="slider-group">
+        <label>Gain K <span id="rl-k-v">1.0</span></label>
+        <input type="range" id="rl-k" min="0.01" max="20" step="0.01" value="1" oninput="drawRootLocus()">
+      </div>
+      <div class="slider-group">
+        <label>Open-loop Pole p₁ <span id="rl-p1-v">1</span></label>
+        <input type="range" id="rl-p1" min="0.1" max="8" step="0.1" value="1" oninput="drawRootLocus()">
+      </div>
+      <div class="slider-group">
+        <label>Open-loop Pole p₂ <span id="rl-p2-v">3</span></label>
+        <input type="range" id="rl-p2" min="1" max="12" step="0.5" value="3" oninput="drawRootLocus()">
+      </div>
+      <div class="slider-group">
+        <label>Open-loop Pole p₃ <span id="rl-p3-v">5</span></label>
+        <input type="range" id="rl-p3" min="2" max="20" step="0.5" value="5" oninput="drawRootLocus()">
+      </div>
+      <div id="rl-poles-out" class="info-box" style="margin-top:12px">
+        <strong>Closed-loop poles at K = <span id="rl-k-label">1.0</span>:</strong><br>
+        <span id="rl-poles-text" style="color:#60a5fa;font-family:monospace;font-size:12px"></span>
+      </div>
+      <div id="rl-status" class="status-badge stable">✓ SYSTEM STABLE</div>
+      <div class="info-box" style="margin-top:10px">
+        <strong>Root Locus Rules:</strong><br>
+        • Locus starts (K=0) at open-loop poles<br>
+        • Locus ends (K→∞) at open-loop zeros / ∞<br>
+        • System unstable when branch crosses into RHP (Re &gt; 0)
+      </div>
+    </div>
+    <div class="card">
+      <h3>🌿 Root Locus — Closed-loop Pole Trajectories</h3>
+      <canvas id="cv-rl" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONCEPT SUMMARY ===== -->
+<div id="tab-summary" class="tab-content">
+  <div class="card" style="margin-bottom:18px">
+    <h3>📚 Chapter 5 — Key Concepts</h3>
+    <div class="concept-grid">
+      <div class="concept-card">
+        <h4>📊 Bode Plot</h4>
+        <p>Magnitude (dB) and phase (°) plotted against frequency on a log scale.</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">M(dB) = 20 log₁₀|G(jω)|</span>
+          <span class="formula">φ = ∠G(jω)</span>
+        </div>
+      </div>
+      <div class="concept-card">
+        <h4>🔄 Nyquist Plot</h4>
+        <p>Polar plot of G(jω). Encirclements of (−1,0) determine closed-loop stability.</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">Z = N + P</span>
+          <small style="color:#94a3b8">Stable when Z = 0</small>
+        </div>
+      </div>
+      <div class="concept-card">
+        <h4>📐 Gain Margin (GM)</h4>
+        <p>Extra gain allowable before instability. Measured at phase crossover ω_pc (∠G = −180°).</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">GM = −20 log|G(jω_pc)| dB</span>
+          <small style="color:#34d399">GM &gt; 0 dB → Stable</small>
+        </div>
+      </div>
+      <div class="concept-card">
+        <h4>📐 Phase Margin (PM)</h4>
+        <p>Extra phase lag before instability. Measured at gain crossover ω_gc (|G| = 0 dB).</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">PM = 180° + ∠G(jω_gc)</span>
+          <small style="color:#34d399">PM &gt; 0° → Stable</small>
+        </div>
+      </div>
+      <div class="concept-card">
+        <h4>🧮 Routh-Hurwitz</h4>
+        <p>Algebraic method — sign changes in first column = number of RHP poles.</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">Stable → all first-column entries &gt; 0</span>
+        </div>
+      </div>
+      <div class="concept-card">
+        <h4>🌿 Root Locus</h4>
+        <p>Trajectories of closed-loop poles as K varies from 0 to ∞. Stable while all poles in LHP.</p>
+        <div class="info-box" style="margin-top:8px">
+          <span class="formula">1 + K·G(s)H(s) = 0</span>
+          <small style="color:#94a3b8">Re(pole) &lt; 0 → Stable</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🎯 Quick Reference: Choosing the Right Method</h3>
+    <div style="overflow-x:auto;margin-top:12px">
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#0d1117">
+            <th style="padding:10px;border:1px solid #2d3748;color:#60a5fa;text-align:left">Method</th>
+            <th style="padding:10px;border:1px solid #2d3748;color:#60a5fa;text-align:left">Use When</th>
+            <th style="padding:10px;border:1px solid #2d3748;color:#60a5fa;text-align:left">Information Obtained</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px;border:1px solid #2d3748;color:#fbbf24;font-weight:700">Bode Plot</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Frequency response analysis, compensator design</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">GM, PM, bandwidth, frequency response</td>
+          </tr>
+          <tr style="background:#111827">
+            <td style="padding:10px;border:1px solid #2d3748;color:#fbbf24;font-weight:700">Nyquist Plot</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Systems with time delay, general stability</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Number of unstable poles, GM, PM</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border:1px solid #2d3748;color:#fbbf24;font-weight:700">Routh-Hurwitz</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Check stability from characteristic polynomial</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Stable/unstable, number of RHP poles</td>
+          </tr>
+          <tr style="background:#111827">
+            <td style="padding:10px;border:1px solid #2d3748;color:#fbbf24;font-weight:700">Root Locus</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Design with gain K as parameter</td>
+            <td style="padding:10px;border:1px solid #2d3748;color:#94a3b8">Pole locations vs K, critical gain value</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function logspace(a,b,n){const la=Math.log10(a),lb=Math.log10(b),o=[];for(let i=0;i<n;i++)o.push(Math.pow(10,la+(lb-la)*i/(n-1)));return o;}
+function switchTab(name,el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='bode')drawBode();
+  if(name==='nyquist')drawNyquist();
+  if(name==='margins')drawMargins();
+  if(name==='rootlocus')drawRootLocus();
+}
+function setupCanvas(id,h){
+  const c=document.getElementById(id),dpr=window.devicePixelRatio||1,W=c.clientWidth;
+  c.width=W*dpr;c.height=h*dpr;c.style.height=h+'px';
+  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);return{ctx,W,H:h};
+}
+function xOf(f,pL,pW,fMin,fMax){return pL+(Math.log10(f)-Math.log10(fMin))/(Math.log10(fMax)-Math.log10(fMin))*pW;}
+function yOf(v,top,pH,mn,mx){return top+pH-((v-mn)/(mx-mn))*pH;}
+
+function bodeAxes(ctx,W,H,pL,pT,pR,pB,top,pH,mn,mx,ySteps,lbl){
+  const pW=W-pL-pR;
+  ctx.fillStyle='#0d1117';ctx.fillRect(pL,top,pW,pH);
+  const rng=mx-mn||1;
+  ctx.fillStyle='#64748b';ctx.font='10px sans-serif';ctx.textAlign='right';
+  ySteps.forEach(v=>{
+    const y=top+pH-((v-mn)/rng)*pH;
+    if(y<top-2||y>top+pH+2)return;
+    ctx.fillText(v,pL-4,y+3);
+    ctx.strokeStyle='#1e2d3d';ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(pL+pW,y);ctx.stroke();
+  });
+  ctx.fillStyle='#94a3b8';ctx.font='11px sans-serif';ctx.textAlign='left';
+  ctx.fillText(lbl,pL+4,top+13);
+  ctx.strokeStyle='#2d3748';ctx.lineWidth=1;ctx.strokeRect(pL,top,pW,pH);
+}
+function freqAxis(ctx,W,H,pL,pR,bottom,fMin,fMax){
+  const pW=W-pL-pR;
+  ctx.fillStyle='#64748b';ctx.font='10px sans-serif';ctx.textAlign='center';
+  [0.01,0.1,1,10,100,1000].forEach(f=>{
+    if(f<fMin||f>fMax)return;
+    const x=xOf(f,pL,pW,fMin,fMax);
+    ctx.fillText(f<1?f.toFixed(2):f,x,bottom+13);
+  });
+  ctx.fillText('Frequency (rad/s)',pL+pW/2,bottom+26);
+}
+
+// ── Bode ──
+function drawBode(){
+  const K=+document.getElementById('b-k').value,p1=+document.getElementById('b-p1').value;
+  const p2=+document.getElementById('b-p2').value,z=+document.getElementById('b-z').value;
+  document.getElementById('b-k-v').textContent=K.toFixed(1);
+  document.getElementById('b-p1-v').textContent=p1.toFixed(1);
+  document.getElementById('b-p2-v').textContent=p2.toFixed(1);
+  document.getElementById('b-z-v').textContent=z.toFixed(2);
+  const{ctx,W,H}=setupCanvas('cv-bode',400);
+  const pL=55,pT=10,pR=20,pB=28,fMin=0.01,fMax=1000,pW=W-pL-pR;
+  const halfH=(H-pT-pB)/2-12,magTop=pT,phTop=pT+halfH+24;
+  const freqs=logspace(fMin,fMax,600),mags=[],phs=[];
+  for(const w of freqs){
+    const d1r=1,d1i=w/p1,d2r=1,d2i=w/p2;
+    const dr=d1r*d2r-d1i*d2i,di=d1r*d2i+d1i*d2r;
+    mags.push(20*Math.log10(K/Math.sqrt(dr*dr+di*di)));
+    phs.push(-(Math.atan2(w/p1,1)+Math.atan2(w/p2,1))*180/Math.PI);
+  }
+  const magMn=-60,magMx=60,phMn=-200,phMx=20;
+  bodeAxes(ctx,W,H,pL,pT,pR,pB,magTop,halfH,magMn,magMx,[-60,-40,-20,0,20,40,60],'Magnitude (dB)');
+  bodeAxes(ctx,W,H,pL,pT,pR,pB,phTop,halfH,phMn,phMx,[-180,-135,-90,-45,0],'Phase (°)');
+  freqAxis(ctx,W,H,pL,pR,phTop+halfH,fMin,fMax);
+  const y0=yOf(0,magTop,halfH,magMn,magMx),y180=yOf(-180,phTop,halfH,phMn,phMx);
+  ctx.strokeStyle='#374151';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(pL,y0);ctx.lineTo(pL+pW,y0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pL,y180);ctx.lineTo(pL+pW,y180);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<freqs.length;i++){
+    const x=xOf(freqs[i],pL,pW,fMin,fMax),y=yOf(Math.max(magMn,Math.min(magMx,mags[i])),magTop,halfH,magMn,magMx);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }ctx.stroke();
+  ctx.strokeStyle='#10b981';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<freqs.length;i++){
+    const x=xOf(freqs[i],pL,pW,fMin,fMax),y=yOf(Math.max(phMn,Math.min(phMx,phs[i])),phTop,halfH,phMn,phMx);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }ctx.stroke();
+}
+
+// ── Nyquist ──
+function drawNyquist(){
+  const K=+document.getElementById('n-k').value,p1=+document.getElementById('n-p1').value;
+  const p2=+document.getElementById('n-p2').value,p3=+document.getElementById('n-p3').value;
+  document.getElementById('n-k-v').textContent=K.toFixed(1);
+  document.getElementById('n-p1-v').textContent=p1.toFixed(1);
+  document.getElementById('n-p2-v').textContent=p2.toFixed(1);
+  document.getElementById('n-p3-v').textContent=p3.toFixed(1);
+  const{ctx,W,H}=setupCanvas('cv-nyq',400);
+  const ws=[];for(let i=-300;i<=300;i++)ws.push(Math.sign(i||1)*Math.pow(10,i/100));
+  function evalG(w){
+    let nr=K,ni=0;
+    for(const p of[p1,p2,p3]){const tr=nr-ni*(w/p),ti=ni+nr*(w/p);nr=tr;ni=ti;}
+    const d=nr*nr+ni*ni;return[nr/d,-ni/d];
+  }
+  const pts=ws.map(w=>evalG(w));
+  const res=pts.map(p=>p[0]),ims=pts.map(p=>p[1]);
+  const minR=Math.min(...res,-1.8),maxR=Math.max(...res,0.6);
+  const minI=Math.min(...ims,-1.6),maxI=Math.max(...ims,1.6);
+  const span=Math.max(maxR-minR,maxI-minI,2.5)*1.1;
+  const cr=(minR+maxR)/2,ci=(minI+maxI)/2,pad=45;
+  const sc=Math.min((W-pad*2)/span,(H-pad*2)/span);
+  function tc(re,im){return[W/2+(re-cr)*sc,H/2-(im-ci)*sc];}
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);
+  const[ox,oy]=tc(0,0);
+  ctx.strokeStyle='#374151';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,oy);ctx.lineTo(W-pad,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,pad);ctx.lineTo(ox,H-pad);ctx.stroke();
+  const[m1x,m1y]=tc(-1,0);
+  ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(m1x,m1y,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('(−1,0)',m1x,m1y-12);
+  const half=Math.floor(ws.length/2);
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=half;i<pts.length;i++){const[x,y]=tc(pts[i][0],pts[i][1]);i===half?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();
+  for(let i=0;i<half;i++){const[x,y]=tc(pts[i][0],pts[i][1]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+  let cross=0;
+  for(let i=half;i<pts.length-1;i++){
+    if((pts[i][1]>0)!==(pts[i+1][1]>0)){
+      const tR=pts[i][0]+(pts[i+1][0]-pts[i][0])*(-pts[i][1])/(pts[i+1][1]-pts[i][1]);
+      if(tR<-1)cross++;
+    }
+  }
+  const stable=cross===0;
+  document.getElementById('n-status').textContent=stable?'✓ SYSTEM STABLE':'✗ SYSTEM UNSTABLE';
+  document.getElementById('n-status').className='status-badge '+(stable?'stable':'unstable');
+  ctx.fillStyle='#64748b';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('Re',W-pad+16,oy+4);
+  ctx.textAlign='left';ctx.fillText('Im',ox+5,pad-8);
+  ctx.fillStyle='#3b82f6';ctx.fillText('ω > 0',pad+4,pad+14);
+  ctx.fillStyle='#64748b';ctx.fillText('ω < 0 (mirror dashed)',pad+4,pad+26);
+}
+
+// ── Margins ──
+function drawMargins(){
+  const K=+document.getElementById('m-k').value,p1=+document.getElementById('m-p1').value;
+  const p2=+document.getElementById('m-p2').value,p3=+document.getElementById('m-p3').value;
+  document.getElementById('m-k-v').textContent=K.toFixed(1);
+  document.getElementById('m-p1-v').textContent=p1.toFixed(1);
+  document.getElementById('m-p2-v').textContent=p2.toFixed(1);
+  document.getElementById('m-p3-v').textContent=p3.toFixed(1);
+  const fMin=0.01,fMax=1000,freqs=logspace(fMin,fMax,1000),mags=[],phs=[];
+  for(const w of freqs){
+    const d1r=1,d1i=w/p1,d2r=1,d2i=w/p2,d3r=1,d3i=w/p3;
+    const a1r=d1r*d2r-d1i*d2i,a1i=d1r*d2i+d1i*d2r;
+    const dr=a1r*d3r-a1i*d3i,di=a1r*d3i+a1i*d3r;
+    mags.push(20*Math.log10(K/Math.sqrt(dr*dr+di*di)));
+    phs.push(-(Math.atan2(w/p1,1)+Math.atan2(w/p2,1)+Math.atan2(w/p3,1))*180/Math.PI);
+  }
+  let gcIdx=0;for(let i=0;i<mags.length-1;i++)if(mags[i]>=0&&mags[i+1]<0){gcIdx=i;break;}
+  const pm=180+phs[gcIdx];
+  let pcIdx=0;for(let i=0;i<phs.length-1;i++)if(phs[i]>=-180&&phs[i+1]<-180){pcIdx=i;break;}
+  const gm=pcIdx>0?-mags[pcIdx]:Infinity;
+  document.getElementById('gm-v').textContent=isFinite(gm)?gm.toFixed(1):'∞';
+  document.getElementById('pm-v').textContent=pm.toFixed(1);
+  const stable=gm>0&&pm>0;
+  document.getElementById('m-status').textContent=stable?'✓ SYSTEM STABLE':'✗ SYSTEM UNSTABLE';
+  document.getElementById('m-status').className='status-badge '+(stable?'stable':'unstable');
+  const{ctx,W,H}=setupCanvas('cv-mgn',400);
+  const pL=55,pT=10,pR=20,pB=28,pW=W-pL-pR;
+  const halfH=(H-pT-pB)/2-12,magTop=pT,phTop=pT+halfH+24;
+  const magMn=-60,magMx=60,phMn=-200,phMx=20;
+  bodeAxes(ctx,W,H,pL,pT,pR,pB,magTop,halfH,magMn,magMx,[-60,-40,-20,0,20,40,60],'Magnitude (dB)');
+  bodeAxes(ctx,W,H,pL,pT,pR,pB,phTop,halfH,phMn,phMx,[-180,-135,-90,-45,0],'Phase (°)');
+  freqAxis(ctx,W,H,pL,pR,phTop+halfH,fMin,fMax);
+  const y0=yOf(0,magTop,halfH,magMn,magMx),y180=yOf(-180,phTop,halfH,phMn,phMx);
+  ctx.strokeStyle='#374151';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(pL,y0);ctx.lineTo(pL+pW,y0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pL,y180);ctx.lineTo(pL+pW,y180);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<freqs.length;i++){const x=xOf(freqs[i],pL,pW,fMin,fMax),y=yOf(Math.max(magMn,Math.min(magMx,mags[i])),magTop,halfH,magMn,magMx);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  ctx.strokeStyle='#10b981';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<freqs.length;i++){const x=xOf(freqs[i],pL,pW,fMin,fMax),y=yOf(Math.max(phMn,Math.min(phMx,phs[i])),phTop,halfH,phMn,phMx);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  if(gcIdx>0){
+    const gcx=xOf(freqs[gcIdx],pL,pW,fMin,fMax);
+    ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(gcx,magTop);ctx.lineTo(gcx,magTop+halfH);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(gcx,phTop);ctx.lineTo(gcx,phTop+halfH);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#f59e0b';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('ω_gc',gcx,magTop+13);
+    const yGcPh=yOf(phs[gcIdx],phTop,halfH,phMn,phMx);
+    ctx.strokeStyle='#f59e0b';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(gcx,Math.min(y180,yGcPh));ctx.lineTo(gcx,Math.max(y180,yGcPh));ctx.stroke();
+    const side=gcx>pL+pW/2?-1:1;
+    ctx.fillStyle='#f59e0b';ctx.fillText('PM='+pm.toFixed(1)+'°',gcx+side*2,(y180+yGcPh)/2+4);
+  }
+  if(pcIdx>0){
+    const pcx=xOf(freqs[pcIdx],pL,pW,fMin,fMax);
+    ctx.strokeStyle='#a855f7';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(pcx,magTop);ctx.lineTo(pcx,magTop+halfH);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pcx,phTop);ctx.lineTo(pcx,phTop+halfH);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#a855f7';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('ω_pc',pcx,phTop+13);
+    const yPcMag=yOf(Math.max(magMn,Math.min(magMx,mags[pcIdx])),magTop,halfH,magMn,magMx);
+    ctx.strokeStyle='#a855f7';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(pcx,Math.min(y0,yPcMag));ctx.lineTo(pcx,Math.max(y0,yPcMag));ctx.stroke();
+    const side=pcx>pL+pW/2?-1:1;
+    ctx.fillStyle='#a855f7';ctx.fillText('GM='+(isFinite(gm)?gm.toFixed(1):'∞')+'dB',pcx+side*2,(y0+yPcMag)/2+4);
+  }
+}
+
+// ── Routh ──
+function buildCoeffs(){
+  const n=parseInt(document.getElementById('r-deg').value)||3;
+  const row=document.getElementById('coeff-row');row.innerHTML='';
+  const def=[1,6,11,6,1,2,1];
+  for(let i=0;i<=n;i++){
+    const d=document.createElement('div');d.className='ci';
+    d.innerHTML=`<input type="number" id="rc-${i}" value="${def[i]??1}" step="any"><div class="cl">a<sub>${i}</sub></div>`;
+    row.appendChild(d);
+  }
+}
+function calcRouth(){
+  const n=parseInt(document.getElementById('r-deg').value)||3,c=[];
+  for(let i=0;i<=n;i++){const v=parseFloat(document.getElementById('rc-'+i)?.value);if(isNaN(v)){alert('Please fill all fields.');return;}c.push(v);}
+  if(c.some(v=>v===0)){document.getElementById('routh-out').innerHTML='<div class="status-badge unstable" style="display:block;text-align:center;padding:10px">✗ Zero coefficient — system may be unstable or marginally stable</div>';return;}
+  const rows=n+1,cols=Math.ceil((n+1)/2),R=Array.from({length:rows},()=>new Array(cols).fill(0));
+  for(let j=0;j<cols;j++){if(2*j<c.length)R[0][j]=c[2*j];if(2*j+1<c.length)R[1][j]=c[2*j+1];}
+  for(let i=2;i<rows;i++)for(let j=0;j<cols-1;j++){const a=R[i-1][0];if(Math.abs(a)<1e-12){R[i][j]=0;continue;}R[i][j]=(R[i-1][0]*R[i-2][j+1]-R[i-2][0]*R[i-1][j+1])/R[i-1][0];}
+  const col0=R.map(r=>r[0]);let sc=0;for(let i=0;i<col0.length-1;i++)if(col0[i]*col0[i+1]<0)sc++;
+  const labels=Array.from({length:rows},(_,i)=>'s'+(n-i));
+  let html='<table class="routh-table"><thead><tr><th>Row</th>';
+  for(let j=0;j<cols;j++)html+=`<th>Col ${j+1}</th>`;html+='</tr></thead><tbody>';
+  for(let i=0;i<rows;i++){
+    html+=`<tr><td class="row-label">${labels[i]}</td>`;
+    for(let j=0;j<cols;j++){const v=R[i][j],cl=Math.abs(v)<1e-10?'':(v>0?'pos':'neg');html+=`<td class="${cl}">${Math.abs(v)<1e-10?'0':v.toFixed(4)}</td>`;}
+    html+='</tr>';
+  }
+  html+='</tbody></table>';
+  const stable=sc===0;
+  html+=`<div style="margin-top:12px"><div class="status-badge ${stable?'stable':'unstable'}" style="display:block;text-align:center;padding:10px">${stable?'✓ STABLE — No sign changes in first column':`✗ UNSTABLE — ${sc} sign change${sc>1?'s':''} → ${sc} RHP pole${sc>1?'s':''}`}</div><div class="info-box" style="margin-top:10px"><strong>First column:</strong> ${col0.map(v=>`<span class="${v>0?'pos':v<0?'neg':''}">${v.toFixed(3)}</span>`).join(', ')}</div></div>`;
+  document.getElementById('routh-out').innerHTML=html;
+}
+
+// ── Root Locus ──
+function polyRoots3(a,b,c,d){
+  const p=(3*a*c-b*b)/(3*a*a),q=(2*b*b*b-9*a*b*c+27*a*a*d)/(27*a*a*a);
+  const D=q*q/4+p*p*p/27,shift=-b/(3*a);
+  if(D>1e-10){const sq=Math.sqrt(D),u=Math.cbrt(-q/2+sq),v=Math.cbrt(-q/2-sq);return[[shift+u+v,0],[shift-(u+v)/2,(u-v)*Math.sqrt(3)/2],[shift-(u+v)/2,-(u-v)*Math.sqrt(3)/2]];}
+  const r=Math.sqrt(Math.max(0,-p*p*p/27)),th=r>1e-15?Math.acos(Math.max(-1,Math.min(1,-q/(2*r)))):0,m=2*Math.cbrt(r);
+  return[[shift+m*Math.cos(th/3),0],[shift+m*Math.cos((th+2*Math.PI)/3),0],[shift+m*Math.cos((th+4*Math.PI)/3),0]];
+}
+function drawRootLocus(){
+  const K=+document.getElementById('rl-k').value,p1=+document.getElementById('rl-p1').value;
+  const p2=+document.getElementById('rl-p2').value,p3=+document.getElementById('rl-p3').value;
+  document.getElementById('rl-k-v').textContent=K.toFixed(2);
+  document.getElementById('rl-k-label').textContent=K.toFixed(2);
+  const a=1,b=p1+p2+p3,c=p1*p2+p1*p3+p2*p3;
+  const curPoles=polyRoots3(a,b,c,p1*p2*p3+K);
+  document.getElementById('rl-poles-text').innerHTML=curPoles.map(([re,im])=>Math.abs(im)<1e-6?re.toFixed(3):`${re.toFixed(3)} ${im>=0?'+':'-'} ${Math.abs(im).toFixed(3)}j`).join('<br>');
+  const stable=curPoles.every(([re])=>re<0);
+  document.getElementById('rl-status').textContent=stable?'✓ SYSTEM STABLE':'✗ SYSTEM UNSTABLE';
+  document.getElementById('rl-status').className='status-badge '+(stable?'stable':'unstable');
+  const Ks=[],N=200;for(let i=0;i<=N;i++)Ks.push(i*50/N);
+  const loci=[[[],[]],[[],[]],[[],[]]];
+  for(const Kv of Ks){const ps=polyRoots3(a,b,c,p1*p2*p3+Kv);ps.sort((a,b)=>a[1]-b[1]);for(let br=0;br<3;br++){loci[br][0].push(ps[br][0]);loci[br][1].push(ps[br][1]);}}
+  const{ctx,W,H}=setupCanvas('cv-rl',400);
+  const pad=50,allRe=loci.flatMap(l=>l[0]),allIm=loci.flatMap(l=>l[1]);
+  const xmin=Math.min(...allRe,-p1-1,-p2-1,-p3-1)-1,xmax=Math.max(...allRe,1);
+  const yext=Math.max(Math.abs(Math.min(...allIm)),Math.abs(Math.max(...allIm)),2)+1;
+  const sc=Math.min((W-pad*2)/(xmax-xmin),(H-pad*2)/(yext*2));
+  const cx=(xmin+xmax)/2;
+  function tc(re,im){return[W/2+(re-cx)*sc,H/2-im*sc];}
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#1e2d3d';ctx.lineWidth=0.5;
+  for(let v=Math.floor(xmin)-1;v<=Math.ceil(xmax)+1;v++){const[x1,y1]=tc(v,-yext*1.5),[x2,y2]=tc(v,yext*1.5);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+  const[ox,oy]=tc(0,0);
+  ctx.strokeStyle='#374151';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,oy);ctx.lineTo(W-pad,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,pad);ctx.lineTo(ox,H-pad);ctx.stroke();
+  ctx.strokeStyle='#ef444488';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(ox,pad);ctx.lineTo(ox,H-pad);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ef4444';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText('Stability boundary',ox+4,pad+14);
+  [[-p1,0],[-p2,0],[-p3,0]].forEach(([re,im])=>{const[x,y]=tc(re,im);ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();});
+  const cols=['#3b82f6','#10b981','#f59e0b'];
+  for(let br=0;br<3;br++){ctx.strokeStyle=cols[br];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<loci[br][0].length;i++){const[x,y]=tc(loci[br][0][i],loci[br][1][i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();}
+  curPoles.forEach(([re,im])=>{const[x,y]=tc(re,im);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.stroke();});
+  ctx.fillStyle='#64748b';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('Real Axis',W/2,H-4);
+  ctx.fillStyle='#ef4444';ctx.textAlign='left';ctx.fillText('× OL poles (K=0)',pad+4,H-pad-28);
+  ctx.fillStyle='#ffffff';ctx.fillText('● CL poles at K='+K.toFixed(2),pad+4,H-pad-14);
+}
+
+window.addEventListener('load',()=>{buildCoeffs();drawBode();});
+window.addEventListener('resize',()=>{
+  const a=document.querySelector('.tab-content.active');if(!a)return;
+  const id=a.id;
+  if(id==='tab-bode')drawBode();
+  if(id==='tab-nyquist')drawNyquist();
+  if(id==='tab-margins')drawMargins();
+  if(id==='tab-rootlocus')drawRootLocus();
+});
+</script>
+</body>
+</html>
